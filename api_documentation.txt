@@ -1,0 +1,295 @@
+API Documentation
+Below is the API documentation in Markdown format. Save it as api_documentation.md.
+markdown# Ledger System API Documentation
+
+This document describes the backend API endpoints for the Ledger System. All endpoints are prefixed with `/api/`. Authentication is required for most endpoints using JWT (obtain token via `/api/token/` with username/password). Google auth is handled via `/auth/google-oauth2/`.
+
+base url http://127.0.0.1:8000/api/
+
+
+## Authentication Endpoints
+
+### Register User
+- **Endpoint**: `/auth/users/`
+- **Method**: POST
+- **Input**: JSON
+  ```json
+  {
+    "username": "string",
+    "email": "string",
+    "password": "string",
+    "phone_number": "string (optional)",
+    "role": "admin|homeowner|helper|viewer",
+    "preferred_language": "en (default)"
+  }
+
+Output: JSON (201 Created)
+json{
+  "id": integer,
+  "username": "string",
+  "email": "string",
+  "phone_number": "string",
+  "role": "string",
+  "preferred_language": "string"
+}
+
+
+Login (JWT Token)
+
+Endpoint: /token/
+Method: POST
+Input: JSON
+json{
+  "username": "string",
+  "password": "string"
+}
+
+Output: JSON (200 OK)
+json{
+  "access": "jwt-access-token",
+  "refresh": "jwt-refresh-token"
+}
+
+
+Refresh Token
+
+Endpoint: /token/refresh/
+Method: POST
+Input: JSON
+json{
+  "refresh": "jwt-refresh-token"
+}
+
+Output: JSON (200 OK)
+json{
+  "access": "new-jwt-access-token"
+}
+
+
+Password Reset
+
+Endpoint: /auth/users/password_reset/
+Method: POST
+Input: JSON
+json{
+  "email": "string"
+}
+
+Output: JSON (200 OK)
+json{
+  "detail": "Password reset email sent"
+}
+
+
+Google Login
+
+Endpoint: /auth/google-oauth2/ (handled by social-auth; redirect or use frontend SDK)
+
+Household Endpoints (Auth Required)
+List Households
+
+Endpoint: /households/households/
+Method: GET
+Input: None
+Output: JSON (200 OK) - Array of households
+json[
+  {
+    "id": integer,
+    "name": "string",
+    "owner": {user object},
+    "members": [{user objects}],
+    "budget_settings": {"food": 1000, ...},
+    "language": "en",
+    "currency": "KES",
+    "created_at": "datetime"
+  }
+]
+
+
+Create Household
+
+Endpoint: /households/households/
+Method: POST
+Input: JSON
+json{
+  "name": "string",
+  "budget_settings": {"food": 1000, ...},
+  "language": "en",
+  "currency": "KES"
+}
+
+Output: JSON (201 Created) - Created household object
+
+Retrieve/Update/Delete Household
+
+Endpoint: /households/households/{id}/
+Method: GET/PATCH/DELETE
+Input (PATCH): Partial JSON as above
+Output: JSON (200 OK) - Household object
+
+Expense Endpoints (Auth Required)
+List Expenses
+
+Endpoint: /expenses/expenses/
+Method: GET
+Input: None
+Output: JSON (200 OK) - Array of expenses
+json[
+  {
+    "id": integer,
+    "date": "date",
+    "category": "food|cleaning|...",
+    "item_details": "string",
+    "cost": decimal,
+    "sub_costs": [{"item": "string", "cost": decimal}, ...],
+    "media_attachment": "url (if any)",
+    "user": {user object},
+    "household": {household object},
+    "created_at": "datetime"
+  }
+]
+
+
+Create Expense
+
+Endpoint: /expenses/expenses/
+Method: POST
+Input: JSON (multipart for media)
+json{
+  "date": "date",
+  "category": "string",
+  "item_details": "string",
+  "cost": decimal,
+  "sub_costs": [...],
+  "household": integer,
+  "media_attachment": file (optional)
+}
+
+Output: JSON (201 Created) - Created expense object
+
+Retrieve/Update/Delete Expense
+
+Endpoint: /expenses/expenses/{id}/
+Method: GET/PATCH/DELETE
+Input (PATCH): Partial JSON as above
+Output: JSON (200 OK) - Expense object
+
+Refund Endpoints (Auth Required)
+List Refunds
+
+Endpoint: /refunds/refunds/
+Method: GET
+Input: None
+Output: JSON (200 OK) - Array of refunds
+json[
+  {
+    "id": integer,
+    "expenses": [{expense objects}],
+    "requester": {user object},
+    "approver": {user object},
+    "status": "pending|approved|rejected|paid",
+    "notes": "string",
+    "created_at": "datetime",
+    "updated_at": "datetime"
+  }
+]
+
+
+Create Refund
+
+Endpoint: /refunds/refunds/
+Method: POST
+Input: JSON
+json{
+  "expenses": [integer ids],
+  "notes": "string"
+}
+
+Output: JSON (201 Created) - Created refund object
+
+Approve Refund
+
+Endpoint: /refunds/refunds/{id}/approve/
+Method: POST
+Input: None
+Output: JSON (200 OK)
+json{"status": "approved"}
+
+
+Reject Refund
+
+Endpoint: /refunds/refunds/{id}/reject/
+Method: POST
+Input: None
+Output: JSON (200 OK)
+json{"status": "rejected"}
+
+
+Retrieve/Update/Delete Refund
+
+Endpoint: /refunds/refunds/{id}/
+Method: GET/PATCH/DELETE
+Input (PATCH): Partial JSON as above
+Output: JSON (200 OK) - Refund object
+
+Report Endpoints (Auth Required)
+Daily Report
+
+Endpoint: /reports/daily/
+Method: GET
+Input: Query params - ?household_id=integer
+Output: JSON (200 OK) - Aggregated data
+json[
+  {"day": "date", "total": decimal}
+]
+
+
+Monthly Report
+
+Endpoint: /reports/monthly/
+Method: GET
+Input: Query params - ?household_id=integer
+Output: JSON (200 OK) - Aggregated data
+json[
+  {"month": "date", "category": "string", "total": decimal}
+]
+
+
+Notification Endpoints (Auth Required)
+List Notifications
+
+Endpoint: /notifications/notifications/
+Method: GET
+Input: None
+Output: JSON (200 OK) - Array of notifications
+json[
+  {
+    "id": integer,
+    "user": integer,
+    "message": "string",
+    "is_read": boolean,
+    "created_at": "datetime"
+  }
+]
+
+
+Create Notification (Admin/Homeowner)
+
+Endpoint: /notifications/notifications/
+Method: POST
+Input: JSON
+json{
+  "user": integer,
+  "message": "string"
+}
+
+Output: JSON (201 Created) - Created notification object
+
+Retrieve/Update/Delete Notification
+
+Endpoint: /notifications/notifications/{id}/
+Method: GET/PATCH/DELETE
+Input (PATCH): Partial JSON (e.g., {"is_read": true})
+Output: JSON (200 OK) - Notification object
+
+textThis completes the backend implementation and documentation. For production, add error handling, validation, tests, and external services (e.g., email/SMS via Celery, payment APIs).5sExpertcommands for setting up the codebase
