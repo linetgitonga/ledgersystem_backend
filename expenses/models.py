@@ -14,7 +14,7 @@ class Expense(models.Model):
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES)
     item_details = models.TextField()
     cost = models.DecimalField(max_digits=10, decimal_places=2)
-    sub_costs = models.JSONField(default=list)  # e.g., [{'item': 'vegetables', 'cost': 100}, ...]
+    sub_costs = models.JSONField(default=list, null=True)  # e.g., [{'item': 'vegetables', 'cost': 100}, ...]
     media_attachment = models.FileField(upload_to='expenses/', blank=True, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     household = models.ForeignKey(Household, on_delete=models.CASCADE)
